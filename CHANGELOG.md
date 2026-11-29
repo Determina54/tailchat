@@ -1,5 +1,33 @@
 
 
+## [1.11.23](https://github.com/msgbyte/tailchat/compare/v1.11.22...v1.11.23) (2026-11-25)
+
+
+### Bug Fixes
+
+* **admin:** [#320](https://github.com/msgbyte/tailchat/issues/320) require credentials and harden JWT auth ([#325](https://github.com/msgbyte/tailchat/issues/325)) ([f7c188b](https://github.com/msgbyte/tailchat/commit/f7c188bd7a840962dcf0d74b3a8ff2f144191c69))
+* **group:** [#326](https://github.com/msgbyte/tailchat/issues/326) normalize panel slowMode and preserve permissions ([#326](https://github.com/msgbyte/tailchat/issues/326)) ([7842a5c](https://github.com/msgbyte/tailchat/commit/7842a5c8321b7e11021172ecd493e9f95bd7e861))
+* **server:** [#323](https://github.com/msgbyte/tailchat/issues/323) block external access to file and internal actions ([#327](https://github.com/msgbyte/tailchat/issues/327)) ([1f9e22c](https://github.com/msgbyte/tailchat/commit/1f9e22c701bfcece921dca776af221c101f8336d))
+
+## [1.11.22](https://github.com/msgbyte/tailchat/compare/v1.11.21...v1.11.22) (2026-11-20)
+
+
+### Bug Fixes
+
+* **group:** enforce membership and panel checks in groupExtra ([9d08359](https://github.com/msgbyte/tailchat/commit/9d083596ae4de8a46855a69c05c0ba814b6f2432))
+* **plugin:** validate panel and group scope in github and simplenotify ([3df1c23](https://github.com/msgbyte/tailchat/commit/3df1c23aeec352dc1e2162fd68527c31d4a2120f))
+* **rtc:** enforce channel and room permission checks in agora and livekit ([2e635f3](https://github.com/msgbyte/tailchat/commit/2e635f3412a68f65db9871b1ba40aa245b92fc6c))
+* **user:** restrict internal bot actions visibility ([e07d9a9](https://github.com/msgbyte/tailchat/commit/e07d9a94762d0817fddf7d7d94ee4f93cc5aa4be))
+* **wxpusher:** use one-time bind token for account binding ([fbd37eb](https://github.com/msgbyte/tailchat/commit/fbd37ebff38e2be5bbcf4cde9c47f8d01b9878d3))
+
+## [1.11.21](https://github.com/msgbyte/tailchat/compare/v1.11.20...v1.11.21) (2026-11-20)
+
+
+### Bug Fixes
+
+* **user:** prevent register mass assignment and reject system token ([0010dfe](https://github.com/msgbyte/tailchat/commit/0010dfe0ab6cb2851267d8c56af5c54aba8631d9))
+* **website:** invoke wrangler via npx in cloudflare pages deploy ([56cf441](https://github.com/msgbyte/tailchat/commit/56cf441d1e949108bf8dcdbcac1e2541af6269d6))
+
 ## [1.11.20](https://github.com/msgbyte/tailchat/compare/v1.11.19...v1.11.20) (2026-11-17)
 
 
