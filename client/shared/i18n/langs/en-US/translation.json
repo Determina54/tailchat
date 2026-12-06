@@ -473,5 +473,12 @@
   "kfc0ccc0e": "It can be modified at any time in the user settings later",
   "kfd340bbc": "Manage members",
   "kfe731dfc": "Action",
-  "kfe9c1c6c": "10 uses"
+  "kfe9c1c6c": "10 uses",
+  "ka1f8d5c7": "Your account requires review before use",
+  "ke36b31aa": "Your account is pending review. You will be signed in automatically once approved.",
+  "k945319ea": "Waiting for administrator review",
+  "k493e655f": "Review approved, signing in",
+  "k5fefa16f": "Registration review was rejected",
+  "kcd429222": "The review credential has expired, please register again or sign in",
+  "kb043045c": "Registration review"
 }

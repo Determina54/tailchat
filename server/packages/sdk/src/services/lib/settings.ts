@@ -92,6 +92,7 @@ export const config = {
     disablePluginStore: checkEnvTrusty(process.env.DISABLE_PLUGIN_STORE), // 是否禁用用户插件中心功能
     disableAddFriend: checkEnvTrusty(process.env.DISABLE_ADD_FRIEND), // 是否禁用用户添加好友功能
     disableTelemetry: checkEnvTrusty(process.env.DISABLE_TELEMETRY), // 是否禁用遥测
+    registerControl: checkEnvTrusty(process.env.REGISTER_CONTROL), // 注册后是否需要管理员审核
   },
 };
 

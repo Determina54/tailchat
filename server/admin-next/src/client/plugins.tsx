@@ -53,7 +53,8 @@ export function AgreementAdminPage() {
         {}
       );
       setConfig(next);
-      setEnabled(Boolean(next?.enabled));
+      // 首次配置(version 为 0)默认启用，避免保存内容后仍不生效
+      setEnabled(Number(next?.version) > 0 ? Boolean(next?.enabled) : true);
       setMinReadSeconds(Number(next?.minReadSeconds) || 15);
       setLocales(next?.locales ?? {});
     } catch (err) {

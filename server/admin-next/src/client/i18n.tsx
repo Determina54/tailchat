@@ -122,6 +122,10 @@ const commonZh: Record<string, string> = {
   'resource.unban': '解除封禁',
   'resource.banConfirm': '封禁会断开当前连接并阻止之后登录，是否继续？',
   'resource.unbanConfirm': '解除封禁后用户可正常登录，是否继续？',
+  'resource.approve': '通过审核',
+  'resource.reject': '拒绝审核',
+  'resource.approveConfirm': '通过审核后该用户即可正常登录，是否继续？',
+  'resource.rejectConfirm': '拒绝后该用户将保持封禁状态，是否继续？',
   'resource.addMember': '增加群组成员',
   'resource.selectUser': '搜索并选择用户',
   'resource.noUser': '请先选择用户',
@@ -325,6 +329,12 @@ const commonEn: Record<string, string> = {
   'resource.banConfirm':
     'This disconnects the user and blocks future sign-ins. Continue?',
   'resource.unbanConfirm': 'The user will be able to sign in again. Continue?',
+  'resource.approve': 'Approve',
+  'resource.reject': 'Reject',
+  'resource.approveConfirm':
+    'The user will be able to sign in once approved. Continue?',
+  'resource.rejectConfirm':
+    'The user will stay banned after rejection. Continue?',
   'resource.addMember': 'Add group member',
   'resource.selectUser': 'Search and select a user',
   'resource.noUser': 'Select a user first',

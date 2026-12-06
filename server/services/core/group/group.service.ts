@@ -1,6 +1,7 @@
 import _ from 'lodash';
 import { Types } from 'mongoose';
 import { isValidStr } from '../../../lib/utils';
+import { mergeGroupConfig } from '../../../lib/groupConfig';
 import type {
   Group,
   GroupDocument,
@@ -561,21 +562,38 @@ class GroupService extends TcService {
       throw new NoPermissionError(t('没有操作权限'));
     }
 
-    const group = await this.adapter.model.findOneAndUpdate(
-      {
-        _id: String(groupId),
-      },
-      {
-        $set: {
-          [`config.${configName}`]: configValue,
-        },
-      },
-      {
-        new: true,
-      }
+    const current = await this.adapter.model.findById(groupId).exec();
+    if (!current) {
+      throw new DataNotFoundError(t('没有找到群组'));
+    }
+
+    // 注意: 不能使用 `config.${configName}` 作为 $set 路径，
+    // Mongoose 会把点号解析为嵌套字段，破坏包含点号的插件配置键。
+    const nextConfig = mergeGroupConfig(
+      current.config,
+      configName,
+      configValue
     );
 
-    this.notifyGroupInfoUpdate(ctx, group);
+    const group = await this.adapter.model
+      .findOneAndUpdate(
+        {
+          _id: String(groupId),
+        },
+        {
+          $set: {
+            config: nextConfig,
+          },
+        },
+        {
+          new: true,
+        }
+      )
+      .exec();
+
+    await this.notifyGroupInfoUpdate(ctx, group);
+
+    return nextConfig;
   }
 
   /**

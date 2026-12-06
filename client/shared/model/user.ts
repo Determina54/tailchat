@@ -22,6 +22,25 @@ export interface UserLoginInfo extends UserBaseInfo {
   createdAt: string;
 }
 
+/**
+ * 注册后等待管理员审核
+ */
+export interface RegisterReviewPending {
+  pendingReview: true;
+  reviewToken: string;
+  expiresAt: string;
+  nickname: string;
+  _id: string;
+}
+
+export type RegisterResult = UserLoginInfo | RegisterReviewPending;
+
+export function isRegisterReviewPending(
+  result: RegisterResult
+): result is RegisterReviewPending {
+  return (result as RegisterReviewPending).pendingReview === true;
+}
+
 export interface UserSettings {
   /**
    * 仅允许好友邀请创建或加入多人会话，默认关闭
@@ -177,7 +196,7 @@ export async function registerWithEmail({
   password: string;
   nickname?: string;
   emailOTP?: string;
-}): Promise<UserLoginInfo> {
+}): Promise<RegisterResult> {
   const { data } = await request.post('/api/user/register', {
     email,
     nickname,
@@ -233,9 +252,29 @@ export async function resetPassword(
  */
 export async function createTemporaryUser(
   nickname: string
-): Promise<UserLoginInfo> {
+): Promise<RegisterResult> {
   const { data } = await request.post('/api/user/createTemporaryUser', {
     nickname,
+  });
+
+  return data;
+}
+
+/**
+ * 查询注册审核状态
+ *
+ * 审核通过后会返回正式登录信息(一次性)。
+ */
+export async function checkRegisterReview(
+  token: string
+): Promise<
+  | { status: 'pending' }
+  | { status: 'rejected' }
+  | { status: 'expired' }
+  | { status: 'approved'; user: UserLoginInfo }
+> {
+  const { data } = await request.post('/api/user/checkRegisterReview', {
+    token,
   });
 
   return data;

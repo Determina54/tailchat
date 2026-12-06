@@ -441,6 +441,16 @@ declare module '@capital/common' {
 
   export const regAppOverlay: any;
 
+  export const pluginEntryExtras: any;
+
+  export const regEntryExtra: any;
+
+  export const pluginLoginGuards: any;
+
+  export const regLoginGuard: any;
+
+  export const runLoginGuards: any;
+
   export const pluginLoginAction: any;
 
   export const regLoginAction: any;

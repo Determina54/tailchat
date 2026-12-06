@@ -27,7 +27,6 @@ import {
   needsAcceptance,
   pickAgreementContent,
   setAcceptedVersion,
-  setPendingAcceptance,
 } from './logic';
 import type { AgreementConfig } from './logic';
 import { Translate } from './translate';
@@ -56,17 +55,17 @@ const cardStyle: React.CSSProperties = {
 };
 
 /**
- * 用户协议门禁
+ * 用户协议门禁(仅主界面)
  *
- * - 在 /entry 路由中，登录/注册前必须先阅读并接受协议
- * - 在 /main 路由中，服务端记录与当前版本不一致时要求重新接受
+ * 入口页的协议勾选由 AgreementConsent 负责；
+ * 主界面用于在协议版本升级后要求重新接受。
  */
 export const AgreementGate: React.FC = React.memo(() => {
   const location = useLocation();
   const mode = getAgreementRouteMode(location.pathname);
+  const isMain = mode === 'main';
 
   const [config, setConfig] = useState<AgreementConfig | null>(null);
-  const [loading, setLoading] = useState(false);
   const [acceptedVersion, setAcceptedVersionState] = useState<number>(
     getAcceptedVersion()
   );
@@ -97,23 +96,20 @@ export const AgreementGate: React.FC = React.memo(() => {
   }, [config, content, acceptedVersion]);
 
   const loadConfig = useCallback(async () => {
-    setLoading(true);
     try {
       const next = await fetchAgreementConfig();
       setConfig(next);
     } catch (err) {
       console.warn('[agreement] load config failed', err);
       setConfig(null);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
-  const refreshStatus = useCallback(async () => {
+  const refreshStatus = useCallback(async (): Promise<boolean> => {
     try {
       const status = await fetchAgreementStatus();
       if (!status || !status.enabled) {
-        return;
+        return true;
       }
 
       // 版本不一致或尚未加载配置时先拉取，避免 acceptedVersion 与配置版本错位
@@ -122,10 +118,30 @@ export const AgreementGate: React.FC = React.memo(() => {
       }
 
       setAcceptedVersionState(Number(status.acceptedVersion) || 0);
+      return true;
     } catch (err) {
       console.warn('[agreement] load status failed', err);
+      return false;
     }
   }, [config?.version, loadConfig]);
+
+  /**
+   * 登录成功后的 token 写入存在时序差，状态查询可能短暂 401，
+   * 因此按固定间隔重试，避免主界面误判。
+   */
+  const refreshStatusWithRetry = useCallback(
+    async (attempts = 5) => {
+      for (let i = 0; i < attempts; i++) {
+        const ok = await refreshStatus();
+        if (ok) {
+          return;
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 500));
+      }
+    },
+    [refreshStatus]
+  );
 
   const syncPendingAcceptance = useCallback(async () => {
     const pending = getPendingAcceptance();
@@ -148,28 +164,44 @@ export const AgreementGate: React.FC = React.memo(() => {
     }
   }, []);
 
-  // 进入门禁路由时加载配置
+  // 仅主界面加载协议配置（入口页由 AgreementConsent 处理）
   useEffect(() => {
-    if (mode === 'none') {
+    if (!isMain) {
       return;
     }
 
     void loadConfig();
-  }, [mode, loadConfig]);
+  }, [isMain, loadConfig]);
 
   // 主界面：登录成功事件中同步暂存并校验服务端接受记录
   // 注意: 不在挂载时立即请求，避免自动登录尚未完成时触发 401 跳转
   useEffect(() => {
+    if (!isMain) {
+      return;
+    }
+
     const handleLoginSuccess = async () => {
       await syncPendingAcceptance();
-      await refreshStatus();
+      await refreshStatusWithRetry();
     };
 
     sharedEvent.on('loginSuccess', handleLoginSuccess);
     return () => {
       sharedEvent.off('loginSuccess', handleLoginSuccess);
     };
-  }, [refreshStatus, syncPendingAcceptance]);
+  }, [isMain, refreshStatusWithRetry, syncPendingAcceptance]);
+
+  // 进入主界面后(如已登录刷新)补一次带重试的状态校验
+  useEffect(() => {
+    if (!isMain) {
+      return;
+    }
+
+    void (async () => {
+      await syncPendingAcceptance();
+      await refreshStatusWithRetry();
+    })();
+  }, [isMain, refreshStatusWithRetry, syncPendingAcceptance]);
 
   // 多标签页同步
   useEffect(() => {
@@ -224,24 +256,14 @@ export const AgreementGate: React.FC = React.memo(() => {
 
     setAccepting(true);
     try {
-      if (mode === 'entry') {
-        setAcceptedVersion(config.version);
-        setAcceptedVersionState(config.version);
-        setPendingAcceptance({
-          version: config.version,
-          locale: getLanguage(),
-          acceptedAt: Date.now(),
-        });
+      const res = await acceptAgreement(config.version, getLanguage());
+      if (res.accepted) {
+        setAcceptedVersion(res.version);
+        setAcceptedVersionState(res.version);
+        clearPendingAcceptance();
       } else {
-        const res = await acceptAgreement(config.version, getLanguage());
-        if (res.accepted) {
-          setAcceptedVersion(res.version);
-          setAcceptedVersionState(res.version);
-          clearPendingAcceptance();
-        } else {
-          await loadConfig();
-          await refreshStatus();
-        }
+        await loadConfig();
+        await refreshStatusWithRetry();
       }
     } catch (err) {
       console.error('[agreement] accept failed', err);
@@ -249,22 +271,13 @@ export const AgreementGate: React.FC = React.memo(() => {
     } finally {
       setAccepting(false);
     }
-  }, [config, remaining, accepting, mode, loadConfig, refreshStatus]);
+  }, [config, remaining, accepting, loadConfig, refreshStatusWithRetry]);
 
-  if (mode === 'none') {
+  if (!isMain) {
     return null;
   }
 
   if (!config) {
-    // 入口页在配置加载完成前先遮罩，避免绕过协议直接登录
-    if (mode === 'entry' && loading) {
-      return (
-        <div style={overlayStyle}>
-          <div style={{ ...cardStyle, padding: 24 }}>{Translate.loading}</div>
-        </div>
-      );
-    }
-
     return null;
   }
 

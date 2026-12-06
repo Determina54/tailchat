@@ -367,6 +367,43 @@ export const [pluginAppOverlays, regAppOverlay] = buildRegList<{
 }>();
 
 /**
+ * 注册入口页(登录/注册/游客)的附加组件
+ *
+ * 渲染在各视图主按钮下方，适用于协议勾选等入口级 UI。
+ */
+export const [pluginEntryExtras, regEntryExtra] = buildRegList<{
+  name: string;
+  render: React.ComponentType;
+}>();
+
+/**
+ * 注册登录守卫
+ *
+ * 在登录/注册/游客提交前执行，任一守卫返回 false 则阻止提交。
+ * 守卫内部可自行提示用户。
+ */
+export const [pluginLoginGuards, regLoginGuard] = buildRegList<{
+  name: string;
+  check: () => boolean | Promise<boolean>;
+}>();
+
+/**
+ * 依次执行登录守卫
+ *
+ * @returns 全部通过返回 true，否则 false
+ */
+export async function runLoginGuards(): Promise<boolean> {
+  for (const guard of pluginLoginGuards) {
+    const passed = await guard.check();
+    if (passed !== true) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
  * 注册登录操作
  */
 export const [pluginLoginAction, regLoginAction] = buildRegList<{

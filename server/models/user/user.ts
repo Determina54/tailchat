@@ -119,6 +119,42 @@ export class User extends TimeStamps implements Base {
   banned: boolean;
 
   /**
+   * 注册审核状态
+   *
+   * - pending: 等待管理员审核(同时 banned 为 true)
+   * - approved: 审核通过
+   * - rejected: 审核拒绝
+   */
+  @prop()
+  reviewStatus?: 'pending' | 'approved' | 'rejected';
+
+  /**
+   * 提交注册审核的时间
+   */
+  @prop()
+  reviewRequestedAt?: Date;
+
+  /**
+   * 审核凭证的哈希值(不返回给客户端)
+   */
+  @prop({
+    index: true,
+  })
+  reviewTokenHash?: string;
+
+  /**
+   * 审核凭证过期时间
+   */
+  @prop()
+  reviewExpiresAt?: Date;
+
+  /**
+   * 审核凭证兑换正式 token 的时间(一次性)
+   */
+  @prop()
+  reviewTokenUsedAt?: Date;
+
+  /**
    * 最近一次登录IP
    */
   @prop({

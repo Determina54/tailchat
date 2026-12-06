@@ -39,8 +39,24 @@ import userLoginLogModel from '../../../models/user/userLoginLog';
 import { getRegistrationIp } from '../../../lib/requestIp';
 import RedisSlowModeCounter from '../chat/slowModeCounter';
 import type { SlowModeRedisClient } from '../chat/slowModeCounter';
+import {
+  createRegisterReviewToken,
+  hashRegisterReviewToken,
+  isRegisterReviewExpired,
+} from './registerReview';
 
 const { isValidObjectId, Types } = db;
+
+/**
+ * 注册后等待审核的响应
+ */
+export interface RegisterReviewPendingResult {
+  pendingReview: true;
+  reviewToken: string;
+  expiresAt: string;
+  nickname: string;
+  _id: string;
+}
 
 /**
  * 用户服务
@@ -67,6 +83,8 @@ class UserService extends TcService {
       'type',
       'emailVerified',
       'banned',
+      'reviewStatus',
+      'reviewRequestedAt',
       'extra',
       'createdAt',
     ]);
@@ -175,6 +193,23 @@ class UserService extends TcService {
       },
       visibility: 'public',
     });
+    this.registerAction('approveRegister', this.approveRegister, {
+      params: {
+        userId: 'string',
+      },
+      visibility: 'public',
+    });
+    this.registerAction('rejectRegister', this.rejectRegister, {
+      params: {
+        userId: 'string',
+      },
+      visibility: 'public',
+    });
+    this.registerAction('checkRegisterReview', this.checkRegisterReview, {
+      params: {
+        token: 'string',
+      },
+    });
     this.registerAction('whoami', this.whoami);
     this.registerAction(
       'searchUserWithUniqueName',
@@ -282,6 +317,7 @@ class UserService extends TcService {
       '/verifyEmail',
       '/forgetPassword',
       '/resetPassword',
+      '/checkRegisterReview',
     ]);
   }
 
@@ -375,7 +411,12 @@ class UserService extends TcService {
     }
 
     if (user.banned === true) {
-      throw new BannedError(t('用户被封禁'), 403);
+      throw new BannedError(
+        user.reviewStatus === 'pending'
+          ? t('当前账户需要经过审核才可使用')
+          : t('用户被封禁'),
+        403
+      );
     }
 
     await this.recordUserLoginMeta(String(user._id), ctx.meta);
@@ -519,7 +560,7 @@ class UserService extends TcService {
       },
       any
     >
-  ): Promise<UserStructWithToken> {
+  ): Promise<UserStructWithToken | RegisterReviewPendingResult> {
     const params = { ...ctx.params };
     const t = ctx.meta.t;
     if (config.feature.disableUserRegister) {
@@ -553,6 +594,8 @@ class UserService extends TcService {
     }
 
     const password = await this.hashPassword(params.password);
+    const reviewRequired = config.feature.registerControl === true;
+    const review = reviewRequired ? createRegisterReviewToken() : null;
     const userData: Partial<User> = {
       password,
       nickname,
@@ -560,9 +603,15 @@ class UserService extends TcService {
       emailVerified,
       temporary: false,
       type: 'normalUser',
-      banned: false,
+      banned: reviewRequired,
       createdAt: new Date(),
     };
+    if (review) {
+      userData.reviewStatus = 'pending';
+      userData.reviewRequestedAt = new Date();
+      userData.reviewTokenHash = review.hash;
+      userData.reviewExpiresAt = review.expiresAt;
+    }
     if (typeof params.username === 'string') {
       userData.username = params.username;
     }
@@ -575,9 +624,28 @@ class UserService extends TcService {
 
     const doc = await this.adapter.insert(userData);
     await this.recordUserLoginMeta(String(doc._id), ctx.meta);
+
+    if (review) {
+      // 待审核用户不生成登录 token，也不广播完整用户信息
+      await this.entityChanged(
+        'created',
+        { _id: String(doc._id), nickname, pendingReview: true },
+        ctx
+      );
+
+      return {
+        pendingReview: true,
+        reviewToken: review.token,
+        expiresAt: review.expiresAt.toISOString(),
+        nickname,
+        _id: String(doc._id),
+      } as RegisterReviewPendingResult;
+    }
+
     const user = await this.transformDocuments(ctx, {}, doc);
     const json = await this.transformEntity(user, true, ctx.meta.token);
     await this.entityChanged('created', json, ctx);
+
     return json;
   }
 
@@ -641,7 +709,9 @@ class UserService extends TcService {
   /**
    * 创建临时用户
    */
-  async createTemporaryUser(ctx: TcPureContext<{ nickname: string }>) {
+  async createTemporaryUser(
+    ctx: TcPureContext<{ nickname: string }>
+  ): Promise<UserStructWithToken | RegisterReviewPendingResult> {
     const nickname = ctx.params.nickname;
     const t = ctx.meta.t;
 
@@ -655,6 +725,8 @@ class UserService extends TcService {
     );
 
     const password = await this.hashPassword(generateRandomStr());
+    const reviewRequired = config.feature.registerControl === true;
+    const review = reviewRequired ? createRegisterReviewToken() : null;
     const doc = await this.adapter.insert({
       email: `${generateRandomStr()}@temporary.msgbyte.com`,
       password,
@@ -662,9 +734,35 @@ class UserService extends TcService {
       discriminator,
       temporary: true,
       avatar: null,
+      banned: reviewRequired,
+      ...(review
+        ? {
+            reviewStatus: 'pending' as const,
+            reviewRequestedAt: new Date(),
+            reviewTokenHash: review.hash,
+            reviewExpiresAt: review.expiresAt,
+          }
+        : {}),
       createdAt: new Date(),
     });
     await this.recordUserLoginMeta(String(doc._id), ctx.meta);
+
+    if (review) {
+      await this.entityChanged(
+        'created',
+        { _id: String(doc._id), nickname, pendingReview: true },
+        ctx
+      );
+
+      return {
+        pendingReview: true,
+        reviewToken: review.token,
+        expiresAt: review.expiresAt.toISOString(),
+        nickname,
+        _id: String(doc._id),
+      } as RegisterReviewPendingResult;
+    }
+
     const user = await this.transformDocuments(ctx, {}, doc);
     const json = await this.transformEntity(user, true);
     await this.entityChanged('created', json, ctx);
@@ -832,7 +930,11 @@ class UserService extends TcService {
     const user: User = await this.transformDocuments(ctx, {}, doc);
 
     if (user.banned === true) {
-      throw new BannedError(t('用户被封禁'));
+      throw new BannedError(
+        user.reviewStatus === 'pending'
+          ? t('当前账户需要经过审核才可使用')
+          : t('用户被封禁')
+      );
     }
 
     const json = await this.transformEntity(user, true, ctx.meta.token);
@@ -860,6 +962,7 @@ class UserService extends TcService {
       userId: string;
     }>
   ) {
+    this.assertSystemCaller(ctx);
     const { userId } = ctx.params;
     await this.adapter.model.updateOne(
       {
@@ -893,6 +996,7 @@ class UserService extends TcService {
       userId: string;
     }>
   ) {
+    this.assertSystemCaller(ctx);
     const { userId } = ctx.params;
     await this.adapter.model.updateOne(
       {
@@ -909,6 +1013,159 @@ class UserService extends TcService {
     });
     if (Array.isArray(tokens)) {
       tokens.map((token) => this.cleanActionCache('resolveToken', [token]));
+    }
+  }
+
+  private assertSystemCaller(ctx: TcPureContext) {
+    if (ctx.meta.userId !== SYSTEM_USERID) {
+      throw new NoPermissionError(ctx.meta.t('没有操作权限'));
+    }
+  }
+
+  /**
+   * 审核通过注册申请
+   */
+  async approveRegister(ctx: TcContext<{ userId: string }>) {
+    this.assertSystemCaller(ctx);
+    const { userId } = ctx.params;
+
+    const user = await this.adapter.model.findOneAndUpdate(
+      {
+        _id: userId,
+        reviewStatus: 'pending',
+      },
+      {
+        $set: {
+          reviewStatus: 'approved',
+          banned: false,
+        },
+      },
+      { new: true }
+    );
+
+    if (!user) {
+      throw new DataNotFoundError(ctx.meta.t('未找到待审核用户'));
+    }
+
+    await this.cleanUserInfoCache(userId);
+    await this.cleanResolveTokenCache(userId);
+  }
+
+  /**
+   * 拒绝注册申请
+   */
+  async rejectRegister(ctx: TcContext<{ userId: string }>) {
+    this.assertSystemCaller(ctx);
+    const { userId } = ctx.params;
+
+    const user = await this.adapter.model.findOneAndUpdate(
+      {
+        _id: userId,
+        reviewStatus: 'pending',
+      },
+      {
+        $set: {
+          reviewStatus: 'rejected',
+          banned: true,
+        },
+      },
+      { new: true }
+    );
+
+    if (!user) {
+      throw new DataNotFoundError(ctx.meta.t('未找到待审核用户'));
+    }
+
+    await this.cleanUserInfoCache(userId);
+    await this.cleanResolveTokenCache(userId);
+  }
+
+  /**
+   * 查询注册审核状态
+   *
+   * 使用一次性审核凭证兑换正式登录 token。
+   */
+  async checkRegisterReview(ctx: TcPureContext<{ token: string }>) {
+    const hash = hashRegisterReviewToken(ctx.params.token);
+    const throttleKey = `register-review-check:${hash}`;
+
+    // 轻量节流: 等待中的查询在 2 秒内直接返回 pending
+    const throttled = await this.broker.cacher?.get(throttleKey);
+    if (throttled) {
+      return { status: 'pending' as const };
+    }
+
+    const user = await this.adapter.model.findOne({
+      reviewTokenHash: hash,
+    });
+
+    if (!user) {
+      return { status: 'expired' as const };
+    }
+
+    if (user.reviewStatus === 'rejected') {
+      return { status: 'rejected' as const };
+    }
+
+    if (isRegisterReviewExpired(user.reviewExpiresAt)) {
+      await this.adapter.model.updateOne(
+        { _id: user._id },
+        {
+          $set: {
+            reviewTokenHash: null,
+          },
+        }
+      );
+      return { status: 'expired' as const };
+    }
+
+    const approved = user.reviewStatus === 'approved' || user.banned === false;
+
+    if (!approved) {
+      await this.broker.cacher?.set(throttleKey, '1', 2);
+      return { status: 'pending' as const };
+    }
+
+    // 一次性兑换：原子地消费凭证，避免并发重复换取 token
+    const consumed = await this.adapter.model.findOneAndUpdate(
+      {
+        _id: user._id,
+        reviewTokenHash: hash,
+        reviewTokenUsedAt: { $exists: false },
+      },
+      {
+        $set: {
+          reviewStatus: 'approved',
+          banned: false,
+          reviewTokenUsedAt: new Date(),
+          reviewTokenHash: null,
+        },
+      },
+      { new: true }
+    );
+
+    if (!consumed) {
+      return { status: 'expired' as const };
+    }
+
+    const doc = await this.transformDocuments(ctx, {}, consumed);
+    const json = await this.transformEntity(doc, true);
+    await this.cleanUserInfoCache(String(consumed._id));
+
+    return {
+      status: 'approved' as const,
+      user: json,
+    };
+  }
+
+  private async cleanResolveTokenCache(userId: string) {
+    const tokens = await this.broker.call('gateway.getUserSocketToken', {
+      userId,
+    });
+    if (Array.isArray(tokens)) {
+      await Promise.all(
+        tokens.map((token) => this.cleanActionCache('resolveToken', [token]))
+      );
     }
   }
 

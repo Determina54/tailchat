@@ -32,6 +32,10 @@ export const enTranslation = {
       addGroupMemberTitle: 'Select Member and append into group member',
       addGroupMemberRequiredTip: 'You need select group member',
       selectUser: 'Select User',
+      approveRegister: 'Approve registration',
+      approveRegisterDesc: 'The user can sign in after approval',
+      rejectRegister: 'Reject registration',
+      rejectRegisterDesc: 'The user stays banned after rejection',
     },
     dashboard: {
       file: 'File',

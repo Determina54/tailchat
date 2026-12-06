@@ -8,12 +8,15 @@ import { RegisterView } from './RegisterView';
 import { useRecordMeasure } from '@/utils/measure-helper';
 import { GuestView } from './GuestView';
 import { ForgetPasswordView } from './ForgetPasswordView';
+import { RegisterReviewWatcher } from './RegisterReviewWatcher';
 
 const EntryRoute = React.memo(() => {
   useRecordMeasure('appEntryRenderStart');
 
   return (
     <div className="h-full flex flex-row">
+      <RegisterReviewWatcher />
+
       <div
         className={clsx(
           styles.entryLeft,

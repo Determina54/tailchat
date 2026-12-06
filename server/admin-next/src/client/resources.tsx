@@ -46,7 +46,7 @@ type FieldType =
   | 'image'
   | 'filesize'
   | 'textarea';
-type UserAction = 'delete' | 'reset' | 'ban' | 'unban';
+type UserAction = 'delete' | 'reset' | 'ban' | 'unban' | 'approve' | 'reject';
 
 interface Field {
   key: string;
@@ -128,6 +128,10 @@ const schemas: Record<string, ResourceSchema> = {
         editable: true,
       },
       { key: 'banned', label: L('已封禁', 'Banned'), type: 'boolean' },
+      {
+        key: 'reviewStatus',
+        label: L('注册审核', 'Review status'),
+      },
       { key: 'lastLoginIp', label: L('最后登录 IP', 'Last login IP') },
       {
         key: 'lastLoginAt',
@@ -710,7 +714,7 @@ export function ResourcePage({ route }: { route: keyof typeof schemas }) {
   };
   const customUserAction = async (
     record: Record<string, unknown>,
-    action: 'reset' | 'ban' | 'unban'
+    action: 'reset' | 'ban' | 'unban' | 'approve' | 'reject'
   ) => {
     try {
       if (action === 'reset')
@@ -721,6 +725,10 @@ export function ResourcePage({ route }: { route: keyof typeof schemas }) {
               '$2a$10$eSebpg0CEvsbDC7j1NxB2epMUkYwKhfT8vGdPQYkfeXYMqM8HjnpW',
           }),
         });
+      else if (action === 'approve')
+        await callAction('user.approveRegister', { userId: record.id });
+      else if (action === 'reject')
+        await callAction('user.rejectRegister', { userId: record.id });
       else
         await api(`/user/${action}`, {
           method: 'POST',
@@ -849,6 +857,18 @@ export function ResourcePage({ route }: { route: keyof typeof schemas }) {
                         <Icon name={record.banned ? 'check' : 'warning'} />
                         {t(`resource.${banAction}`)}
                       </Menu.Item>
+                      {record.reviewStatus === 'pending' && (
+                        <Menu.Item key="approve">
+                          <Icon name="check" />
+                          {t('resource.approve')}
+                        </Menu.Item>
+                      )}
+                      {record.reviewStatus === 'pending' && (
+                        <Menu.Item key="reject" className="danger-action">
+                          <Icon name="close" />
+                          {t('resource.reject')}
+                        </Menu.Item>
+                      )}
                     </Menu>
                   }
                 >

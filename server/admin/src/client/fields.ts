@@ -63,6 +63,11 @@ export const userFields = [
       hidden: true,
     },
   }),
+  createTextField('reviewStatus', {
+    edit: {
+      hidden: true,
+    },
+  }),
   createTextField('lastLoginIp', {
     edit: {
       hidden: true,

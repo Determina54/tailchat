@@ -130,7 +130,7 @@ router.get('/user/count/summary', auth(), async (req, res) => {
 router.post('/user/ban', auth(), async (req, res) => {
   const { userId } = req.body;
 
-  const ret = await broker.call('user.banUser', {
+  const ret = await callBrokerAction('user.banUser', {
     userId,
   });
 
@@ -141,7 +141,7 @@ router.post('/user/ban', auth(), async (req, res) => {
 router.post('/user/unban', auth(), async (req, res) => {
   const { userId } = req.body;
 
-  const ret = await broker.call('user.unbanUser', {
+  const ret = await callBrokerAction('user.unbanUser', {
     userId,
   });
 

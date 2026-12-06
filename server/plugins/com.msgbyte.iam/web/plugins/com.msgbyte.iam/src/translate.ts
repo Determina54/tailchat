@@ -25,4 +25,8 @@ export const Translate = {
     'zh-CN': '第三方登录功能暂不支持移动端使用',
     'en-US': 'The third-party login function does not support mobile use',
   }),
+  pendingReviewTip: localTrans({
+    'zh-CN': '账号已提交审核，审核通过后即可登录',
+    'en-US': 'Your account is pending review, you can sign in after approval',
+  }),
 };

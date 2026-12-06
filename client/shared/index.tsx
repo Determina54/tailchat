@@ -183,7 +183,13 @@ export type {
   SlowModeStatus,
 } from './model/message';
 export type { PluginManifest } from './model/plugin';
-export type { UserBaseInfo, UserLoginInfo, UserSettings } from './model/user';
+export type {
+  UserBaseInfo,
+  UserLoginInfo,
+  UserSettings,
+  RegisterReviewPending,
+  RegisterResult,
+} from './model/user';
 export {
   loginWithEmail,
   loginWithToken,
@@ -192,6 +198,8 @@ export {
   forgetPassword,
   resetPassword,
   createTemporaryUser,
+  checkRegisterReview,
+  isRegisterReviewPending,
   claimTemporaryUser,
   searchUserWithUniqueName,
   checkTokenValid,

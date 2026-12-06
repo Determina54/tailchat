@@ -25,6 +25,7 @@ export interface AgreementStatus {
 export const AGREEMENT_ACCEPTED_VERSION_KEY =
   'com.msgbyte.agreement:acceptedVersion';
 export const AGREEMENT_PENDING_KEY = 'com.msgbyte.agreement:pending';
+export const AGREEMENT_CACHED_CONFIG_KEY = 'com.msgbyte.agreement:config';
 
 export function hasAgreementContent(locales: AgreementLocales): boolean {
   return Object.keys(locales).some((code) => {
@@ -171,4 +172,75 @@ export function getAgreementRouteMode(pathname: string): AgreementRouteMode {
   }
 
   return 'none';
+}
+
+/**
+ * 是否需要在入口页展示协议勾选
+ */
+export function isConsentVisible(
+  config: AgreementConfig | null
+): config is AgreementConfig {
+  if (!config) {
+    return false;
+  }
+
+  if (config.enabled !== true) {
+    return false;
+  }
+
+  return hasAgreementContent(config.locales);
+}
+
+/**
+ * 协议勾选是否已满足
+ *
+ * 需要同时满足: 已勾选 + 本地接受的版本与服务端版本一致
+ */
+export function isConsentSatisfied(
+  config: AgreementConfig | null,
+  checked: boolean,
+  acceptedVersion: number
+): boolean {
+  if (!isConsentVisible(config)) {
+    return true;
+  }
+
+  return checked === true && Number(acceptedVersion) === Number(config.version);
+}
+
+export function getCachedAgreementConfig(): AgreementConfig | null {
+  try {
+    const raw = window.localStorage.getItem(AGREEMENT_CACHED_CONFIG_KEY);
+    if (!raw) {
+      return null;
+    }
+
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') {
+      return null;
+    }
+
+    return {
+      enabled: parsed.enabled === true,
+      version: Number(parsed.version) || 0,
+      minReadSeconds: Number(parsed.minReadSeconds) || 0,
+      locales:
+        parsed.locales && typeof parsed.locales === 'object'
+          ? parsed.locales
+          : {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedAgreementConfig(config: AgreementConfig): void {
+  try {
+    window.localStorage.setItem(
+      AGREEMENT_CACHED_CONFIG_KEY,
+      JSON.stringify(config)
+    );
+  } catch {
+    // ignore
+  }
 }

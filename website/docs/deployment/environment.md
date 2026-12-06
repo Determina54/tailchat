@@ -38,6 +38,7 @@ title: Environment Variable
 | DISABLE_PLUGIN_STORE | - | Whether to hide user plugin store entry, if "1" or "true" turn off this method |
 | DISABLE_ADD_FRIEND | - | Whether to hide user add friend entry, if "1" or "true" turn off this method |
 | DISABLE_TELEMETRY | - | Whether to disable send telemetry report to msgbyte to help us improve, its anonymous, if "1" or "true" turn off telemetry |
+| REGISTER_CONTROL | - | Whether new registrations (including guests) require administrator review, if "1" or "true" the account stays banned until approved in the admin panel and the user is signed in automatically after approval |
 
 > Some examples of environment variables can be seen: https://github.com/msgbyte/tailchat/blob/master/server/.env.example
 

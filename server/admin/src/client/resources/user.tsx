@@ -10,7 +10,7 @@ import {
   useUpdate,
 } from 'tushan';
 import { userFields } from '../fields';
-import { request } from '../request';
+import { callAction, request } from '../request';
 
 export const UserList: React.FC = React.memo(() => {
   const { t } = useTranslation();
@@ -65,6 +65,56 @@ export const UserList: React.FC = React.memo(() => {
               });
             },
           },
+          ...(record.reviewStatus === 'pending'
+            ? [
+                {
+                  key: 'approveRegister',
+                  label: t('custom.action.approveRegister'),
+                  onClick: () => {
+                    const { close } = Modal.confirm({
+                      title: t('tushan.common.confirmTitle'),
+                      content: t('custom.action.approveRegisterDesc'),
+                      onConfirm: async () => {
+                        try {
+                          await callAction('user.approveRegister', {
+                            userId: record.id,
+                          });
+                          Message.success(t('tushan.common.success'));
+                          refreshUser();
+                          close();
+                        } catch (err) {
+                          console.error(err);
+                          Message.error(String(err));
+                        }
+                      },
+                    });
+                  },
+                },
+                {
+                  key: 'rejectRegister',
+                  label: t('custom.action.rejectRegister'),
+                  onClick: () => {
+                    const { close } = Modal.confirm({
+                      title: t('tushan.common.confirmTitle'),
+                      content: t('custom.action.rejectRegisterDesc'),
+                      onConfirm: async () => {
+                        try {
+                          await callAction('user.rejectRegister', {
+                            userId: record.id,
+                          });
+                          Message.success(t('tushan.common.success'));
+                          refreshUser();
+                          close();
+                        } catch (err) {
+                          console.error(err);
+                          Message.error(String(err));
+                        }
+                      },
+                    });
+                  },
+                },
+              ]
+            : []),
           !record.banned
             ? {
                 key: 'banUser',

@@ -30,4 +30,20 @@ export const Translate = {
     'zh-CN': '接受协议失败，请重试',
     'en-US': 'Failed to accept the agreement, please try again',
   }),
+  iAgree: localTrans({
+    'zh-CN': '我已阅读并同意',
+    'en-US': 'I have read and agree to',
+  }),
+  agreementLink: localTrans({
+    'zh-CN': '用户协议',
+    'en-US': 'the User Agreement',
+  }),
+  mustAgree: localTrans({
+    'zh-CN': '请先阅读并同意用户协议',
+    'en-US': 'Please read and accept the user agreement first',
+  }),
+  close: localTrans({
+    'zh-CN': '关闭',
+    'en-US': 'Close',
+  }),
 };

@@ -126,6 +126,19 @@ class IAMService extends TcService {
           }
         );
 
+        if ((newUserInfo as any).pendingReview === true) {
+          // 注册审核模式: 仍建立第三方账号绑定，审核通过后即可直接登录
+          await this.adapter.model.create({
+            provider: strategyName,
+            providerId: providerUserInfo.id,
+            userId: String((newUserInfo as any)._id),
+          });
+
+          return generatePostMessageHtml({
+            type: 'pendingReview',
+          });
+        }
+
         await this.adapter.model.create({
           provider: strategyName,
           providerId: providerUserInfo.id,

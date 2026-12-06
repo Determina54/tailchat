@@ -20,7 +20,11 @@ import { LanguageSelect } from '@/components/LanguageSelect';
 import { EntryInput } from './components/Input';
 import { SecondaryBtn } from './components/SecondaryBtn';
 import { PrimaryBtn } from './components/PrimaryBtn';
-import { pluginLoginAction } from '@/plugin/common';
+import {
+  pluginLoginAction,
+  pluginEntryExtras,
+  runLoginGuards,
+} from '@/plugin/common';
 
 /**
  * 登录视图
@@ -56,6 +60,10 @@ export const LoginView: React.FC = React.memo(() => {
       .min(6, t('密码不能低于6位'))
       .required(t('密码不能为空'))
       .validate(password);
+
+    if (!(await runLoginGuards())) {
+      return;
+    }
 
     const data = await loginWithEmail(email, password);
 
@@ -117,6 +125,12 @@ export const LoginView: React.FC = React.memo(() => {
         <PrimaryBtn loading={loading} onClick={handleLogin}>
           {t('登录')}
         </PrimaryBtn>
+
+        {pluginEntryExtras.map((item) => {
+          const { name, render: Component } = item;
+
+          return <Component key={name} />;
+        })}
 
         {!disableUserRegister && (
           <SecondaryBtn

@@ -152,6 +152,10 @@ export const zhTranslation = {
       addGroupMemberTitle: '选择用户并添加为群组成员',
       addGroupMemberRequiredTip: '你需要选择用户',
       selectUser: '选择用户',
+      approveRegister: '通过注册审核',
+      approveRegisterDesc: '通过后该用户可正常登录',
+      rejectRegister: '拒绝注册审核',
+      rejectRegisterDesc: '拒绝后该用户将保持封禁状态',
     },
     dashboard: {
       file: '文件',

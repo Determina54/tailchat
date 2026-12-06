@@ -2,7 +2,9 @@ import {
   isValidStr,
   model,
   registerWithEmail,
+  isRegisterReviewPending,
   showSuccessToasts,
+  showToasts,
   t,
   useAsyncFn,
   useAsyncRequest,
@@ -21,6 +23,8 @@ import { EntryInput } from './components/Input';
 import { SecondaryBtn } from './components/SecondaryBtn';
 import { PrimaryBtn } from './components/PrimaryBtn';
 import { TipIcon } from '@/components/TipIcon';
+import { pluginEntryExtras, runLoginGuards } from '@/plugin/common';
+import { savePendingRegisterReview } from '../../utils/register-review';
 
 /**
  * 注册视图
@@ -48,12 +52,26 @@ export const RegisterView: React.FC = React.memo(() => {
       .max(40, t('密码最长限制40个字符'))
       .validate(password);
 
+    if (!(await runLoginGuards())) {
+      return;
+    }
+
     const data = await registerWithEmail({
       email,
       password,
       nickname,
       emailOTP,
     });
+
+    if (isRegisterReviewPending(data)) {
+      // 待审核：保存审核凭证，由 RegisterReviewWatcher 轮询并自动登录
+      savePendingRegisterReview(data);
+      showToasts(
+        t('当前账户需要经过审核才可使用，审核通过后将自动登录'),
+        'info'
+      );
+      return;
+    }
 
     setGlobalUserLoginInfo(data);
     await setUserJWT(data.token);
@@ -155,6 +173,12 @@ export const RegisterView: React.FC = React.memo(() => {
         <PrimaryBtn loading={loading} onClick={handleRegister}>
           {t('注册账号')}
         </PrimaryBtn>
+
+        {pluginEntryExtras.map((item) => {
+          const { name, render: Component } = item;
+
+          return <Component key={name} />;
+        })}
 
         <SecondaryBtn
           className="text-left"
