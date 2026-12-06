@@ -48,8 +48,8 @@ const cardStyle: React.CSSProperties = {
   maxHeight: '86vh',
   display: 'flex',
   flexDirection: 'column',
-  background: '#ffffff',
-  color: '#1f2937',
+  background: '#1f2937',
+  color: '#f3f4f6',
   borderRadius: 12,
   boxShadow: '0 20px 60px rgba(0, 0, 0, 0.35)',
   overflow: 'hidden',
@@ -280,15 +280,16 @@ export const AgreementGate: React.FC = React.memo(() => {
         <div
           style={{
             padding: '18px 24px',
-            borderBottom: '1px solid #e5e7eb',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
             fontSize: 18,
             fontWeight: 600,
+            color: '#f9fafb',
           }}
         >
           {content?.title || Translate.title}
         </div>
         <div style={{ padding: 24, overflowY: 'auto', flex: 1 }}>
-          <p style={{ color: '#6b7280', marginTop: 0 }}>{Translate.tip}</p>
+          <p style={{ color: '#9ca3af', marginTop: 0 }}>{Translate.tip}</p>
           <Markdown raw={content?.content ?? ''} />
         </div>
         <div
@@ -298,10 +299,10 @@ export const AgreementGate: React.FC = React.memo(() => {
             justifyContent: 'space-between',
             gap: 12,
             padding: '14px 24px',
-            borderTop: '1px solid #e5e7eb',
+            borderTop: '1px solid rgba(255, 255, 255, 0.12)',
           }}
         >
-          <span style={{ color: '#6b7280', fontSize: 13 }}>
+          <span style={{ color: '#9ca3af', fontSize: 13 }}>
             {remaining > 0
               ? Translate.readMore.replace('{{seconds}}', String(remaining))
               : ''}
@@ -315,7 +316,7 @@ export const AgreementGate: React.FC = React.memo(() => {
               borderRadius: 6,
               border: 'none',
               cursor: canAccept ? 'pointer' : 'not-allowed',
-              background: canAccept ? '#4f46e5' : '#c7d2fe',
+              background: canAccept ? '#4f46e5' : 'rgba(99, 102, 241, 0.35)',
               color: '#ffffff',
               fontSize: 14,
             }}
