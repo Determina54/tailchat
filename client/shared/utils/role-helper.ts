@@ -1,11 +1,27 @@
 import { GroupPanelType } from 'tailchat-types';
 import { model, t } from '..';
+import { buildRegFn } from '../manager/buildReg';
+import type { GroupInfo } from '../model/group';
 
 /**
  * 所有人权限
  * 群组最低权限标识
  */
 export const ALL_PERMISSION = Symbol('AllPermission');
+
+/**
+ * 身份组颜色解析器
+ *
+ * 由插件注册，用于在用户名等位置渲染用户所属身份组的颜色。
+ * 返回 undefined 表示不覆盖默认颜色。
+ */
+export type UserRoleColorResolver = (
+  groupInfo: GroupInfo,
+  userId: string
+) => string | undefined;
+
+export const [getUserRoleColor, regUserRoleColorResolver] =
+  buildRegFn<UserRoleColorResolver>('user-role-color', () => undefined);
 
 export interface PermissionItemType {
   /**

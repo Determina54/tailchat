@@ -1,12 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useGroupPanelContext, showErrorToasts } from '@capital/common';
-import { GroupPanelContainer } from '@capital/component';
+import {
+  useGroupPanelContext,
+  showErrorToasts,
+  navigate,
+} from '@capital/common';
+import {
+  GroupPanelContainer,
+  withKeepAliveOverlay,
+  unmountKeepAlive,
+} from '@capital/component';
 import { request } from '../request';
 import type { MusicSearchResult } from '../types';
 import { findActiveLyricIndex, parseLrc } from '../lyric';
 import { Translate } from '../translate';
 import { useMusicRoom } from './useMusicRoom';
 import { useMusicAudio } from './useMusicAudio';
+import { activeMusicRoomStore } from './activeRoom';
 import './index.less';
 
 const PAGE_SIZE = 20;
@@ -30,6 +39,8 @@ function formatTime(seconds: number): string {
 interface MusicRoomPanelProps {
   groupId: string;
   panelId: string;
+  className?: string;
+  style?: React.CSSProperties;
 }
 
 const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
@@ -38,6 +49,37 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
 }) => {
   const room = useMusicRoom(groupId);
   const { state, userId, isOwner } = room;
+  const cacheId = `${groupId}/${panelId}`;
+
+  // 保持组件存活，使离开面板后音频继续播放；同一时间仅允许一个音乐房。
+  useEffect(() => {
+    const previous = activeMusicRoomStore.getState();
+    if (previous.cacheId && previous.cacheId !== cacheId) {
+      unmountKeepAlive(previous.cacheId);
+    }
+
+    activeMusicRoomStore.setActive({
+      cacheId,
+      groupId,
+      panelId,
+    });
+
+    return () => {
+      const current = activeMusicRoomStore.getState();
+      if (current.cacheId === cacheId) {
+        activeMusicRoomStore.clear();
+      }
+    };
+  }, [cacheId, groupId, panelId]);
+
+  const handleLeaveRoom = () => {
+    unmountKeepAlive(cacheId);
+    const current = activeMusicRoomStore.getState();
+    if (current.cacheId === cacheId) {
+      activeMusicRoomStore.clear();
+    }
+    navigate(`/main/group/${groupId}`);
+  };
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<MusicSearchResult[]>([]);
@@ -230,6 +272,7 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
             <button onClick={() => void room.control('next')}>
               {Translate.next}
             </button>
+            <button onClick={handleLeaveRoom}>{Translate.leaveRoom}</button>
           </div>
           <div className="multiplay-volume">
             <span>{Translate.volume}</span>
@@ -307,12 +350,17 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
 
             <div className="multiplay-results" ref={listRef}>
               {results.map((track) => (
-                <div className="multiplay-result" key={`${track.source}-${track.id}`}>
+                <div
+                  className="multiplay-result"
+                  key={`${track.source}-${track.id}`}
+                >
                   <span>
                     <strong>{track.name}</strong>
                     {track.artist ? <em>{track.artist}</em> : null}
                   </span>
-                  <button onClick={() => addSong(track)}>{Translate.add}</button>
+                  <button onClick={() => addSong(track)}>
+                    {Translate.add}
+                  </button>
                 </div>
               ))}
             </div>
@@ -358,7 +406,9 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
               {state.members.map((member) => (
                 <span key={member.userId}>
                   {member.userName || member.userId}
-                  {member.userId === state.ownerId ? ` (${Translate.owner})` : ''}
+                  {member.userId === state.ownerId
+                    ? ` (${Translate.owner})`
+                    : ''}
                   {member.userId === userId ? ' *' : ''}
                 </span>
               ))}
@@ -370,6 +420,16 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
   );
 };
 
+/**
+ * 带状态缓存的音乐面板
+ *
+ * 使用 keep-alive 覆盖层保持组件存活，从而在离开面板后继续播放音乐。
+ */
+const MusicRoomPanelKeepAlive = withKeepAliveOverlay(MusicRoomPanelInner, {
+  cacheId: (props: MusicRoomPanelProps) => `${props.groupId}/${props.panelId}`,
+});
+MusicRoomPanelKeepAlive.displayName = 'MusicRoomPanelKeepAlive';
+
 const MusicRoomPanel: React.FC = () => {
   const panelContext = useGroupPanelContext();
 
@@ -378,9 +438,10 @@ const MusicRoomPanel: React.FC = () => {
   }
 
   return (
-    <MusicRoomPanelInner
+    <MusicRoomPanelKeepAlive
       groupId={panelContext.groupId}
       panelId={panelContext.panelId}
+      className="h-full w-full"
     />
   );
 };

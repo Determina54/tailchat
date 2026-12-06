@@ -267,7 +267,14 @@ export {
   isProduction,
   version,
 } from './utils/environment';
-export type { PermissionItemType } from './utils/role-helper';
+export type {
+  PermissionItemType,
+  UserRoleColorResolver,
+} from './utils/role-helper';
+export {
+  getUserRoleColor,
+  regUserRoleColorResolver,
+} from './utils/role-helper';
 export { isValidStr } from './utils/string-helper';
 export { isValidJson } from './utils/json-helper';
 export { MessageHelper } from './utils/message-helper';

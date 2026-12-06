@@ -1,0 +1,23 @@
+{
+  "name": "@plugins/com.msgbyte.announce",
+  "main": "src/index.tsx",
+  "version": "0.0.0",
+  "description": "An independent announcement board with history",
+  "private": true,
+  "scripts": {
+    "check:type": "tsc --noEmit -p .",
+    "test": "jest --config ./jest.config.js"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/jest": "^29.4.0",
+    "@types/react": "18.0.20",
+    "@types/react-dom": "18.0.6",
+    "jest": "27.5.1",
+    "jest-environment-jsdom": "27.5.1",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "ts-jest": "27.1.4",
+    "typescript": "4.9.4"
+  }
+}

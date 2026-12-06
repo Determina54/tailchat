@@ -40,6 +40,8 @@ import { TailchatNetwork } from './routes/network';
 import { SocketIOAdmin } from './routes/socketio';
 import { SystemConfig } from './routes/system';
 import { SystemNotify } from './routes/system/notify';
+import { AgreementConfigPage } from './routes/agreement';
+import { AnnouncePage } from './routes/announce';
 
 const dataProvider = jsonServerProvider('/admin/api', authHTTPClient);
 
@@ -163,6 +165,14 @@ function App() {
 
       <CustomRoute name="system-notify" icon={<IconNotification />}>
         <SystemNotify />
+      </CustomRoute>
+
+      <CustomRoute name="announce" icon={<IconNotification />}>
+        <AnnouncePage />
+      </CustomRoute>
+
+      <CustomRoute name="agreement" icon={<IconSettings />}>
+        <AgreementConfigPage />
       </CustomRoute>
 
       <CustomRoute name="system" icon={<IconSettings />}>

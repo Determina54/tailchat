@@ -12,3 +12,16 @@ export const Button: React.FC<React.PropsWithChildren> = ({ children }) => (
 );
 
 export const Avatar: React.FC = () => null;
+
+/**
+ * 保持组件存活的高阶组件替身
+ */
+export function withKeepAliveOverlay<P>(
+  Component: React.ComponentType<P>,
+  config?: { cacheId: string | ((props: P) => string) }
+): React.ComponentType<P> {
+  void config;
+  return Component;
+}
+
+export const unmountKeepAlive = () => undefined;

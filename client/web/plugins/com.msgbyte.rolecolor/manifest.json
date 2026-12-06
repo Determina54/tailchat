@@ -1,0 +1,11 @@
+{
+  "label": "Role Colors",
+  "label.zh-CN": "身份组颜色",
+  "name": "com.msgbyte.rolecolor",
+  "url": "/plugins/com.msgbyte.rolecolor/index.js",
+  "version": "0.0.0",
+  "author": "msgbyte",
+  "description": "Allow groups to assign colors to roles",
+  "description.zh-CN": "允许群组为身份组设置颜色",
+  "requireRestart": true
+}

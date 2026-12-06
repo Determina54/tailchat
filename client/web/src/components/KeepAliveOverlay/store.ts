@@ -21,6 +21,8 @@ interface KeepAliveState {
   mount: (cacheId: string, element: React.ReactElement) => void;
   show: (cacheId: string) => void;
   hide: (cacheId: string) => void;
+  unmount: (cacheId: string) => void;
+  clear: () => void;
   updateRect: (cacheId: string, rect: ElementDisplayRect) => void;
 }
 
@@ -64,6 +66,16 @@ export const useKeepAliveStore = create<KeepAliveState>()(
         }
 
         state.cachedComponents[cacheId].visible = false;
+      });
+    },
+    unmount: (cacheId) => {
+      set((state) => {
+        delete state.cachedComponents[cacheId];
+      });
+    },
+    clear: () => {
+      set((state) => {
+        state.cachedComponents = {};
       });
     },
     updateRect: (cacheId: string, rect: ElementDisplayRect) => {

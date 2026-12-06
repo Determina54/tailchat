@@ -79,4 +79,5 @@ export {
 export { NoData } from '@/components/NoData';
 export { NotFound } from '@/components/NotFound';
 export { withKeepAliveOverlay } from '@/components/KeepAliveOverlay/withKeepAliveOverlay';
+export { unmountKeepAlive } from '@/components/KeepAliveOverlay';
 export { AvatarUploader, ImageUploader } from '@/components/ImageUploader';

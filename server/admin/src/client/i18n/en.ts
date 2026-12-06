@@ -3,6 +3,12 @@ import { i18nEnTranslation } from 'tushan/client/i18n/resources/en';
 export const enTranslation = {
   ...i18nEnTranslation,
   resources: {
+    agreement: {
+      name: 'User agreement',
+    },
+    announce: {
+      name: 'Announcements',
+    },
     p_discover: {
       name: 'Discover',
       fields: {
@@ -97,6 +103,29 @@ export const enTranslation = {
         'All users excluding temporary users. Also, if there are many users, it may not be possible to notify all users at once',
       specifiedUser: 'Specified User',
       notifySuccess: 'Sent successfully, sent to ${data.userIds.length} users',
+    },
+    agreement: {
+      title: 'User agreement',
+      enabled: 'Enable agreement gate',
+      minReadSeconds: 'Minimum reading time (seconds)',
+      versionTip:
+        'The version increases automatically when content changes, so users must read and accept it again.',
+      titleLabel: 'Title',
+      addLanguage: 'Add language',
+      removeLanguage: 'Remove language',
+      saved: 'Agreement saved',
+    },
+    announce: {
+      publish: 'Publish announcement',
+      edit: 'Edit announcement',
+      titleLabel: 'Announcement title',
+      history: 'Announcement history',
+      published: 'Announcement published and broadcast',
+      required: 'Title and content are required',
+      confirmRemove: 'Remove this announcement?',
+      editButton: 'Edit',
+      delete: 'Delete',
+      empty: 'No announcements yet',
     },
   },
 };

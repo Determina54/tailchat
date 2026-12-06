@@ -1,0 +1,332 @@
+import { Markdown } from '@capital/component';
+import {
+  getLanguage,
+  sharedEvent,
+  showToasts,
+  useLocation,
+} from '@capital/common';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  acceptAgreement,
+  fetchAgreementConfig,
+  fetchAgreementStatus,
+} from './api';
+import {
+  AGREEMENT_ACCEPTED_VERSION_KEY,
+  computeRemainingSeconds,
+  getAcceptedVersion,
+  getAgreementRouteMode,
+  getPendingAcceptance,
+  clearPendingAcceptance,
+  needsAcceptance,
+  pickAgreementContent,
+  setAcceptedVersion,
+  setPendingAcceptance,
+} from './logic';
+import type { AgreementConfig } from './logic';
+import { Translate } from './translate';
+
+const overlayStyle: React.CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  zIndex: 100000,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  background: 'rgba(0, 0, 0, 0.55)',
+  padding: 16,
+};
+
+const cardStyle: React.CSSProperties = {
+  width: 'min(720px, 100%)',
+  maxHeight: '86vh',
+  display: 'flex',
+  flexDirection: 'column',
+  background: '#ffffff',
+  color: '#1f2937',
+  borderRadius: 12,
+  boxShadow: '0 20px 60px rgba(0, 0, 0, 0.35)',
+  overflow: 'hidden',
+};
+
+/**
+ * 用户协议门禁
+ *
+ * - 在 /entry 路由中，登录/注册前必须先阅读并接受协议
+ * - 在 /main 路由中，服务端记录与当前版本不一致时要求重新接受
+ */
+export const AgreementGate: React.FC = React.memo(() => {
+  const location = useLocation();
+  const mode = getAgreementRouteMode(location.pathname);
+
+  const [config, setConfig] = useState<AgreementConfig | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [acceptedVersion, setAcceptedVersionState] = useState<number>(
+    getAcceptedVersion()
+  );
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [accepting, setAccepting] = useState(false);
+  const visibilityRef = useRef(
+    typeof document === 'undefined' || document.visibilityState === 'visible'
+  );
+
+  const content = useMemo(() => {
+    if (!config) {
+      return undefined;
+    }
+
+    return pickAgreementContent(config.locales, getLanguage());
+  }, [config]);
+
+  const visible = useMemo(() => {
+    if (!config || !content) {
+      return false;
+    }
+
+    return needsAcceptance({
+      enabled: config.enabled,
+      version: config.version,
+      acceptedVersion,
+    });
+  }, [config, content, acceptedVersion]);
+
+  const loadConfig = useCallback(async () => {
+    setLoading(true);
+    try {
+      const next = await fetchAgreementConfig();
+      setConfig(next);
+    } catch (err) {
+      console.warn('[agreement] load config failed', err);
+      setConfig(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const refreshStatus = useCallback(async () => {
+    try {
+      const status = await fetchAgreementStatus();
+      if (!status || !status.enabled) {
+        return;
+      }
+
+      // 版本不一致或尚未加载配置时先拉取，避免 acceptedVersion 与配置版本错位
+      if (!config || status.version !== config.version) {
+        await loadConfig();
+      }
+
+      setAcceptedVersionState(Number(status.acceptedVersion) || 0);
+    } catch (err) {
+      console.warn('[agreement] load status failed', err);
+    }
+  }, [config?.version, loadConfig]);
+
+  const syncPendingAcceptance = useCallback(async () => {
+    const pending = getPendingAcceptance();
+    if (!pending) {
+      return;
+    }
+
+    try {
+      const res = await acceptAgreement(pending.version, pending.locale);
+      if (res.accepted) {
+        clearPendingAcceptance();
+        setAcceptedVersion(res.version);
+        setAcceptedVersionState(res.version);
+      } else {
+        // 版本已变化，清空过期暂存，等待重新接受
+        clearPendingAcceptance();
+      }
+    } catch {
+      // 保留 pending，下次登录继续同步
+    }
+  }, []);
+
+  // 进入门禁路由时加载配置
+  useEffect(() => {
+    if (mode === 'none') {
+      return;
+    }
+
+    void loadConfig();
+  }, [mode, loadConfig]);
+
+  // 主界面：登录成功事件中同步暂存并校验服务端接受记录
+  // 注意: 不在挂载时立即请求，避免自动登录尚未完成时触发 401 跳转
+  useEffect(() => {
+    const handleLoginSuccess = async () => {
+      await syncPendingAcceptance();
+      await refreshStatus();
+    };
+
+    sharedEvent.on('loginSuccess', handleLoginSuccess);
+    return () => {
+      sharedEvent.off('loginSuccess', handleLoginSuccess);
+    };
+  }, [refreshStatus, syncPendingAcceptance]);
+
+  // 多标签页同步
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === AGREEMENT_ACCEPTED_VERSION_KEY) {
+        setAcceptedVersionState(getAcceptedVersion());
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  // 版本变化时重置阅读计时
+  useEffect(() => {
+    setElapsedSeconds(0);
+  }, [config?.version, visible]);
+
+  // 仅在可见且门禁展示时计时
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
+    const handleVisibility = () => {
+      visibilityRef.current = document.visibilityState === 'visible';
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const timer = window.setInterval(() => {
+      if (visibilityRef.current) {
+        setElapsedSeconds((value) => value + 1);
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [visible]);
+
+  const remaining = computeRemainingSeconds(
+    config?.minReadSeconds ?? 0,
+    elapsedSeconds
+  );
+
+  const handleAccept = useCallback(async () => {
+    if (!config || remaining > 0 || accepting) {
+      return;
+    }
+
+    setAccepting(true);
+    try {
+      if (mode === 'entry') {
+        setAcceptedVersion(config.version);
+        setAcceptedVersionState(config.version);
+        setPendingAcceptance({
+          version: config.version,
+          locale: getLanguage(),
+          acceptedAt: Date.now(),
+        });
+      } else {
+        const res = await acceptAgreement(config.version, getLanguage());
+        if (res.accepted) {
+          setAcceptedVersion(res.version);
+          setAcceptedVersionState(res.version);
+          clearPendingAcceptance();
+        } else {
+          await loadConfig();
+          await refreshStatus();
+        }
+      }
+    } catch (err) {
+      console.error('[agreement] accept failed', err);
+      showToasts(Translate.acceptFailed, 'error');
+    } finally {
+      setAccepting(false);
+    }
+  }, [config, remaining, accepting, mode, loadConfig, refreshStatus]);
+
+  if (mode === 'none') {
+    return null;
+  }
+
+  if (!config) {
+    // 入口页在配置加载完成前先遮罩，避免绕过协议直接登录
+    if (mode === 'entry' && loading) {
+      return (
+        <div style={overlayStyle}>
+          <div style={{ ...cardStyle, padding: 24 }}>{Translate.loading}</div>
+        </div>
+      );
+    }
+
+    return null;
+  }
+
+  if (!visible) {
+    return null;
+  }
+
+  const canAccept = remaining <= 0 && !accepting;
+
+  return (
+    <div style={overlayStyle} role="dialog" aria-modal="true">
+      <div style={cardStyle}>
+        <div
+          style={{
+            padding: '18px 24px',
+            borderBottom: '1px solid #e5e7eb',
+            fontSize: 18,
+            fontWeight: 600,
+          }}
+        >
+          {content?.title || Translate.title}
+        </div>
+        <div style={{ padding: 24, overflowY: 'auto', flex: 1 }}>
+          <p style={{ color: '#6b7280', marginTop: 0 }}>{Translate.tip}</p>
+          <Markdown raw={content?.content ?? ''} />
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '14px 24px',
+            borderTop: '1px solid #e5e7eb',
+          }}
+        >
+          <span style={{ color: '#6b7280', fontSize: 13 }}>
+            {remaining > 0
+              ? Translate.readMore.replace('{{seconds}}', String(remaining))
+              : ''}
+          </span>
+          <button
+            type="button"
+            disabled={!canAccept}
+            onClick={handleAccept}
+            style={{
+              padding: '8px 20px',
+              borderRadius: 6,
+              border: 'none',
+              cursor: canAccept ? 'pointer' : 'not-allowed',
+              background: canAccept ? '#4f46e5' : '#c7d2fe',
+              color: '#ffffff',
+              fontSize: 14,
+            }}
+          >
+            {Translate.accept}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+});
+AgreementGate.displayName = 'AgreementGate';
+
+export default AgreementGate;

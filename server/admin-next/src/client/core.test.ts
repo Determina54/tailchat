@@ -148,6 +148,8 @@ test('keeps every route bilingual', () => {
     'system-notify',
     'system',
     'audit-logs',
+    'agreement',
+    'announce',
   ]) {
     assert.ok(translations.zh[`route.${route}`]);
     assert.ok(translations.en[`route.${route}`]);

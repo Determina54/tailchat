@@ -328,6 +328,8 @@ const sections: { label: string; routes: { id: RouteId; icon: IconName }[] }[] =
       label: 'nav.system',
       routes: [
         { id: 'system-notify', icon: 'notify' },
+        { id: 'announce', icon: 'notify' },
+        { id: 'agreement', icon: 'settings' },
         { id: 'system', icon: 'settings' },
         { id: 'audit-logs', icon: 'eye' },
       ],

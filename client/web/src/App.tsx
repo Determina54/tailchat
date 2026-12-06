@@ -23,7 +23,7 @@ import { Helmet } from 'react-helmet';
 import { useRecordMeasure } from './utils/measure-helper';
 import { getPopupContainer, preventDefault } from './utils/dom-helper';
 import { LoadingSpinner } from './components/LoadingSpinner';
-import { pluginRootRoute } from './plugin/common';
+import { pluginRootRoute, pluginAppOverlays } from './plugin/common';
 import { PortalHost as FallbackPortalHost } from './components/Portal';
 import isElectron from 'is-electron';
 import { AppRouterApi } from './components/AppRouterApi';
@@ -158,6 +158,11 @@ export const App: React.FC = React.memo(() => {
       <AppHeader />
       <AppContainer>
         <AppRouterApi />
+        {pluginAppOverlays.map((overlay) => (
+          <ErrorBoundary key={overlay.name}>
+            {React.createElement(overlay.render)}
+          </ErrorBoundary>
+        ))}
         <ErrorBoundary>
           <Routes>
             <Route

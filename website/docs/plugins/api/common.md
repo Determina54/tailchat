@@ -80,6 +80,17 @@ regPluginColorScheme({
 });
 ```
 
+### regAppOverlay
+
+Register a global overlay component. It is rendered at the application root (inside the router and antd provider), so it can be used for global announcements, agreement gates, etc.
+
+```typescript
+regAppOverlay({
+  name: 'com.example.agreement/gate',
+  render: AgreementGate,
+});
+```
+
 
 
 

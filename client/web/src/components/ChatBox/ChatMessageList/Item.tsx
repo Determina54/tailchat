@@ -15,7 +15,7 @@ import {
 import { useRenderPluginMessageInterpreter } from './useRenderPluginMessageInterpreter';
 import { getMessageRender, pluginMessageExtraParsers } from '@/plugin/common';
 import { Divider, Dropdown, Popover } from 'antd';
-import { UserName } from '@/components/UserName';
+import { UserName, useUserRoleColor } from '@/components/UserName';
 import clsx from 'clsx';
 import { useChatMessageItemAction } from './useChatMessageItemAction';
 import { useChatMessageReactionAction } from './useChatMessageReaction';
@@ -66,6 +66,7 @@ export const NormalMessage: React.FC<ChatMessageItemProps> = React.memo(
   (props) => {
     const { showAvatar, payload, hideAction = false } = props;
     const userInfo = useCachedUserInfo(payload.author ?? '');
+    const roleColor = useUserRoleColor(payload.author ?? '');
     const [isActionBtnActive, setIsActionBtnActive] = useState(false);
     const { settings } = useUserSettings();
 
@@ -135,7 +136,10 @@ export const NormalMessage: React.FC<ChatMessageItemProps> = React.memo(
           >
             {showAvatar && (
               <div className="flex items-center">
-                <div className="font-bold">
+                <div
+                  className="font-bold"
+                  style={roleColor ? { color: roleColor } : undefined}
+                >
                   {userInfo.nickname || <span>&nbsp;</span>}
                 </div>
                 <div className="hidden group-hover:block opacity-40 ml-1 text-sm">

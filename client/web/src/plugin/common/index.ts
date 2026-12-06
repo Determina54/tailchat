@@ -79,6 +79,8 @@ export {
   isSafeUrl,
   useUpdateRef,
   isDevelopment,
+  getUserRoleColor,
+  regUserRoleColorResolver,
 } from 'tailchat-shared';
 export { setWebviewKernel, resetWebviewKernel } from '@/components/Webview';
 

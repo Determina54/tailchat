@@ -1,0 +1,11 @@
+{
+  "label": "Announcement Board",
+  "label.zh-CN": "公告栏",
+  "name": "com.msgbyte.announce",
+  "url": "{BACKEND}/plugins/com.msgbyte.announce/index.js",
+  "version": "0.0.0",
+  "author": "msgbyte",
+  "description": "An independent announcement board with history",
+  "description.zh-CN": "独立的群公告栏，支持历史记录",
+  "requireRestart": true
+}

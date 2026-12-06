@@ -1,0 +1,11 @@
+{
+  "label": "User Agreement",
+  "label.zh-CN": "用户协议",
+  "name": "com.msgbyte.agreement",
+  "url": "{BACKEND}/plugins/com.msgbyte.agreement/index.js",
+  "version": "0.0.0",
+  "author": "msgbyte",
+  "description": "Require users to read and accept the user agreement before signing in",
+  "description.zh-CN": "要求用户在登录前阅读并接受用户协议",
+  "requireRestart": true
+}

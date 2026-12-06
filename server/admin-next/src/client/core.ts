@@ -14,6 +14,8 @@ export const ROUTES = [
   'system-notify',
   'system',
   'audit-logs',
+  'agreement',
+  'announce',
 ] as const;
 
 export type RouteId = (typeof ROUTES)[number];

@@ -3,6 +3,12 @@ import { i18nZhTranslation } from 'tushan/client/i18n/resources/zh';
 export const zhTranslation = {
   ...i18nZhTranslation,
   resources: {
+    agreement: {
+      name: '用户协议',
+    },
+    announce: {
+      name: '公告栏',
+    },
     analytics: {
       name: '分析',
     },
@@ -215,6 +221,28 @@ export const zhTranslation = {
         '所有用户不包含临时用户。另外，如果用户很多，可能会无法立即通知所有用户',
       specifiedUser: '指定用户',
       notifySuccess: '发送成功，已发送给 ${count} 名用户',
+    },
+    agreement: {
+      title: '用户协议',
+      enabled: '启用协议门禁',
+      minReadSeconds: '最短阅读时间（秒）',
+      versionTip: '协议内容变化时版本号会自动递增，用户需要重新阅读并接受。',
+      titleLabel: '标题',
+      addLanguage: '添加语言',
+      removeLanguage: '删除该语言',
+      saved: '协议配置已保存',
+    },
+    announce: {
+      publish: '发布公告',
+      edit: '编辑公告',
+      titleLabel: '公告标题',
+      history: '历史公告',
+      published: '公告已发布并广播',
+      required: '标题和内容不能为空',
+      confirmRemove: '确定删除该公告吗？',
+      editButton: '编辑',
+      delete: '删除',
+      empty: '暂无公告',
     },
   },
 };

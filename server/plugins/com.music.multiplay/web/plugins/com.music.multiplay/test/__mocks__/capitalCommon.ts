@@ -11,6 +11,10 @@ export const Loadable = () => () => null;
 
 export const regGroupPanel = () => undefined;
 
+export const regCustomPanel = () => undefined;
+
+export const navigate = () => undefined;
+
 export const getJWTUserInfo = async () => ({
   _id: 'u1',
   nickname: 'tester',

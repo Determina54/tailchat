@@ -348,10 +348,22 @@ export const [pluginGroupConfigItems, regPluginGroupConfigItem] = buildRegList<{
   title: string;
   tip?: string;
   component: (props: {
+    groupId: string;
     value: any;
     onChange: (val: unknown) => void;
     loading: boolean;
   }) => ReactElement;
+}>();
+
+/**
+ * 注册全局应用 overlay
+ *
+ * 该组件会被渲染在应用根节点(位于路由与 antd Provider 内)，
+ * 适用于需要覆盖整个应用的插件 UI，例如全局公告、协议确认等。
+ */
+export const [pluginAppOverlays, regAppOverlay] = buildRegList<{
+  name: string;
+  render: React.ComponentType;
 }>();
 
 /**

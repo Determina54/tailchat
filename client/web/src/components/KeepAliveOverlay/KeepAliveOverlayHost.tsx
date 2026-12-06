@@ -1,8 +1,15 @@
-import React, { FC } from 'react';
+import React, { FC, useEffect } from 'react';
 import { useKeepAliveStore } from './store';
 
 export const KeepAliveOverlayHost: FC<React.PropsWithChildren> = (props) => {
   const cachedComponents = useKeepAliveStore((state) => state.cachedComponents);
+
+  useEffect(() => {
+    // 宿主卸载时清空缓存，避免退出登录后组件残留
+    return () => {
+      useKeepAliveStore.getState().clear();
+    };
+  }, []);
 
   return (
     <>

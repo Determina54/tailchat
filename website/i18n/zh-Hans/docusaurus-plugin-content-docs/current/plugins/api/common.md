@@ -80,6 +80,17 @@ regPluginColorScheme({
 });
 ```
 
+### regAppOverlay
+
+注册全局覆盖层组件。该组件会渲染在应用根节点（路由与 antd Provider 内），适用于全局公告、协议门禁等场景。
+
+```typescript
+regAppOverlay({
+  name: 'com.example.agreement/gate',
+  render: AgreementGate,
+});
+```
+
 
 
 

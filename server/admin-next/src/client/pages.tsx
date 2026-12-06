@@ -29,6 +29,7 @@ import {
 import { parseUrlStr, validateNotification, type RouteId } from './core';
 import { Icon } from './icons';
 import { useI18n } from './i18n';
+import { AgreementAdminPage, AnnounceAdminPage } from './plugins';
 import { UserPicker } from './resources';
 
 type Summary = { date: string; count: number };
@@ -917,4 +918,6 @@ export const specialPages: Partial<Record<RouteId, React.ComponentType>> = {
   cache: CachePage,
   'system-notify': NotifyPage,
   system: SystemPage,
+  agreement: AgreementAdminPage,
+  announce: AnnounceAdminPage,
 };

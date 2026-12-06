@@ -665,6 +665,8 @@ declare module '@capital/component' {
 
   export const withKeepAliveOverlay: any;
 
+  export const unmountKeepAlive: any;
+
   export const AvatarUploader: any;
 
   export const ImageUploader: any;

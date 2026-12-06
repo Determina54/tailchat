@@ -437,6 +437,10 @@ declare module '@capital/common' {
 
   export const regPluginGroupConfigItem: any;
 
+  export const pluginAppOverlays: any;
+
+  export const regAppOverlay: any;
+
   export const pluginLoginAction: any;
 
   export const regLoginAction: any;
@@ -453,6 +457,10 @@ declare module '@capital/common' {
   } | null;
 
   export const useSocketContext: any;
+
+  export const getUserRoleColor: any;
+
+  export const regUserRoleColorResolver: any;
 }
 
 /**
@@ -674,6 +682,8 @@ declare module '@capital/component' {
   export const NotFound: any;
 
   export const withKeepAliveOverlay: any;
+
+  export const unmountKeepAlive: any;
 
   export const AvatarUploader: any;
 

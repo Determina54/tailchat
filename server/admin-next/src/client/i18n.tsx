@@ -173,6 +173,28 @@ const commonZh: Record<string, string> = {
   'system.announcementLink': '公告链接（可选）',
   'system.saveAnnouncement': '保存公告',
   'system.uploading': '正在上传…',
+  'route.agreement': '用户协议',
+  'description.agreement': '按语言维护登录前必须阅读并接受的用户协议',
+  'route.announce': '公告栏',
+  'description.announce': '管理独立的公告栏内容，发布时实时推送给在线用户',
+  'agreement.config': '协议配置',
+  'agreement.enabled': '启用协议门禁',
+  'agreement.minReadSeconds': '最短阅读时间（秒）',
+  'agreement.versionTip':
+    '协议内容变化时版本号会自动递增，用户需要重新阅读并接受。',
+  'agreement.locales': '多语言内容',
+  'agreement.emptyLocales': '还没有配置任何语言',
+  'agreement.title': '标题',
+  'agreement.addLanguage': '添加语言',
+  'agreement.removeLanguage': '确定删除该语言吗？',
+  'agreement.saved': '协议配置已保存',
+  'announce.title': '公告标题',
+  'announce.publish': '发布公告',
+  'announce.edit': '编辑公告',
+  'announce.history': '历史公告',
+  'announce.published': '公告已发布并广播',
+  'announce.required': '标题和内容不能为空',
+  'announce.confirmRemove': '确定删除该公告吗？',
 };
 
 const commonEn: Record<string, string> = {
@@ -356,6 +378,30 @@ const commonEn: Record<string, string> = {
   'system.announcementLink': 'Announcement link (optional)',
   'system.saveAnnouncement': 'Save announcement',
   'system.uploading': 'Uploading…',
+  'route.agreement': 'User agreement',
+  'description.agreement':
+    'Maintain the user agreement that must be read and accepted before signing in',
+  'route.announce': 'Announcements',
+  'description.announce':
+    'Manage the independent announcement board; publishing notifies online users',
+  'agreement.config': 'Agreement settings',
+  'agreement.enabled': 'Enable agreement gate',
+  'agreement.minReadSeconds': 'Minimum reading time (seconds)',
+  'agreement.versionTip':
+    'The version increases automatically when the content changes, so users must read and accept it again.',
+  'agreement.locales': 'Localized content',
+  'agreement.emptyLocales': 'No language configured yet',
+  'agreement.title': 'Title',
+  'agreement.addLanguage': 'Add language',
+  'agreement.removeLanguage': 'Remove this language?',
+  'agreement.saved': 'Agreement saved',
+  'announce.title': 'Announcement title',
+  'announce.publish': 'Publish',
+  'announce.edit': 'Edit announcement',
+  'announce.history': 'Announcement history',
+  'announce.published': 'Announcement published and broadcast',
+  'announce.required': 'Title and content are required',
+  'announce.confirmRemove': 'Remove this announcement?',
 };
 
 export const translations: Record<Language, Record<string, string>> = {

@@ -49,4 +49,12 @@ export const Translate = {
     'zh-CN': '音乐房间繁忙，请稍后重试',
     'en-US': 'Music room is busy, please retry later',
   }),
+  leaveRoom: localTrans({
+    'zh-CN': '退出音乐房',
+    'en-US': 'Leave music room',
+  }),
+  backToRoom: localTrans({
+    'zh-CN': '返回音乐房',
+    'en-US': 'Back to music room',
+  }),
 };

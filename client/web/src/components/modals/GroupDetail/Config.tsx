@@ -130,6 +130,7 @@ export const GroupConfig: React.FC<{
             title={item.title}
             tip={item.tip}
             content={React.createElement(item.component, {
+              groupId,
               value: config[name],
               onChange: (val: any) => handleModifyConfig(name, val),
               loading,
