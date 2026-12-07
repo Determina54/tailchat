@@ -40,9 +40,11 @@ class AgreementService extends TcService {
 
   onInit(): void {
     this.registerLocalDb(require('../models/agreement').default);
-    this.registerAction('get', this.get, {
-      optionalAuth: true,
-    });
+    // get 需要在登录前匿名读取。
+    // 注意: 不能使用 optionalAuth，网关在请求携带了(可能过期的) token 时
+    // 仍会校验 token 并返回 401；改为白名单路径后无论是否带 token 都放行。
+    this.registerAction('get', this.get);
+    this.registerAuthWhitelist(['/get']);
     this.registerAction('set', this.set, {
       params: {
         enabled: { type: 'boolean', optional: true },
