@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  useGroupPanelContext,
-  showErrorToasts,
-  navigate,
-} from '@capital/common';
+import { useGroupPanelContext, showErrorToasts } from '@capital/common';
 import {
   GroupPanelContainer,
   withKeepAliveOverlay,
@@ -11,6 +7,7 @@ import {
 } from '@capital/component';
 import { request } from '../request';
 import type { MusicSearchResult } from '../types';
+import { clampVolume } from '../types';
 import { findActiveLyricIndex, parseLrc } from '../lyric';
 import { Translate } from '../translate';
 import { useMusicRoom } from './useMusicRoom';
@@ -20,6 +17,29 @@ import './index.less';
 
 const PAGE_SIZE = 20;
 const SEARCH_THROTTLE_MS = 300;
+const LOCAL_VOLUME_KEY = 'com.music.multiplay:volume';
+
+function readLocalVolume(): number {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_VOLUME_KEY);
+    const value = Number(raw);
+    if (Number.isFinite(value)) {
+      return clampVolume(value);
+    }
+  } catch {
+    // ignore
+  }
+
+  return 80;
+}
+
+function writeLocalVolume(volume: number): void {
+  try {
+    window.localStorage.setItem(LOCAL_VOLUME_KEY, String(volume));
+  } catch {
+    // ignore
+  }
+}
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) {
@@ -47,12 +67,22 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
   groupId,
   panelId,
 }) => {
-  const room = useMusicRoom(groupId);
+  const [joined, setJoined] = useState(false);
+  const room = useMusicRoom(groupId, joined);
   const { state, userId, isOwner } = room;
   const cacheId = `${groupId}/${panelId}`;
+  const [volume, setVolume] = useState(() => readLocalVolume());
 
   // 保持组件存活，使离开面板后音频继续播放；同一时间仅允许一个音乐房。
   useEffect(() => {
+    if (!joined) {
+      const current = activeMusicRoomStore.getState();
+      if (current.cacheId === cacheId) {
+        activeMusicRoomStore.clear();
+      }
+      return;
+    }
+
     const previous = activeMusicRoomStore.getState();
     if (previous.cacheId && previous.cacheId !== cacheId) {
       unmountKeepAlive(previous.cacheId);
@@ -70,15 +100,21 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
         activeMusicRoomStore.clear();
       }
     };
-  }, [cacheId, groupId, panelId]);
+  }, [cacheId, groupId, panelId, joined]);
+
+  const handleJoinRoom = () => {
+    setJoined(true);
+  };
 
   const handleLeaveRoom = () => {
-    unmountKeepAlive(cacheId);
-    const current = activeMusicRoomStore.getState();
-    if (current.cacheId === cacheId) {
-      activeMusicRoomStore.clear();
-    }
-    navigate(`/main/group/${groupId}`);
+    // 回到过渡段而不是卸载缓存，避免面板仍挂载时被自动重新加入
+    setJoined(false);
+  };
+
+  const handleVolumeChange = (nextVolume: number) => {
+    const next = clampVolume(nextVolume);
+    setVolume(next);
+    writeLocalVolume(next);
   };
 
   const [query, setQuery] = useState('');
@@ -94,10 +130,10 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
   const activeLineRef = useRef<HTMLDivElement>(null);
 
   const audio = useMusicAudio({
-    track: state.currentTrack,
-    isPlaying: state.isPlaying,
+    track: joined ? state.currentTrack : undefined,
+    isPlaying: joined && state.isPlaying,
     serverTime: state.currentTime,
-    volume: state.volume,
+    volume,
     onEnded: () => {
       void room.control('next');
     },
@@ -228,6 +264,22 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
 
   const currentDuration = audio.duration > 0 ? audio.duration : 0;
 
+  if (!joined) {
+    return (
+      <GroupPanelContainer groupId={groupId} panelId={panelId}>
+        <div className="multiplay-lobby">
+          <div className="multiplay-lobby-card">
+            <div className="multiplay-lobby-title">{Translate.musicRoom}</div>
+            <p className="multiplay-lobby-desc">{Translate.lobbyTip}</p>
+            <button type="button" onClick={handleJoinRoom}>
+              {Translate.joinRoom}
+            </button>
+          </div>
+        </div>
+      </GroupPanelContainer>
+    );
+  }
+
   return (
     <GroupPanelContainer groupId={groupId} panelId={panelId}>
       <div className="multiplay-room">
@@ -280,16 +332,11 @@ const MusicRoomPanelInner: React.FC<MusicRoomPanelProps> = ({
               type="range"
               min={0}
               max={100}
-              value={state.volume}
-              disabled={!isOwner}
-              title={isOwner ? Translate.volume : Translate.ownerOnlyVolume}
-              onChange={(event) => {
-                if (isOwner) {
-                  void room.control('volume', {
-                    volume: Number(event.target.value),
-                  });
-                }
-              }}
+              value={volume}
+              title={Translate.volume}
+              onChange={(event) =>
+                handleVolumeChange(Number(event.target.value))
+              }
             />
           </div>
         </header>

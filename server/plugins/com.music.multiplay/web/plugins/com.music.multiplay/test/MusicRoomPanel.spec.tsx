@@ -1,5 +1,11 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import MusicRoomPanel from '../src/group/MusicRoomPanel';
 import { request } from '../src/request';
 import { useMusicAudio } from '../src/group/useMusicAudio';
@@ -64,7 +70,12 @@ async function renderPanel(roomState: MusicRoomState): Promise<{
 
   const utils = render(<MusicRoomPanel />);
 
-  await waitFor(() => expect(mockPost).toHaveBeenCalled());
+  // 默认处于过渡段，需要先点击加入
+  fireEvent.click(screen.getByText('加入音乐房'));
+
+  await waitFor(() =>
+    expect(mockPost.mock.calls.some(([action]) => action === 'join')).toBe(true)
+  );
   await act(async () => {
     await Promise.resolve();
   });
@@ -105,6 +116,49 @@ describe('MusicRoomPanel', () => {
 
       return Promise.resolve({ data: buildState() });
     });
+  });
+
+  test('退出房间回到过渡段且不会自动重新加入', async () => {
+    mockPost.mockImplementation((action: string) =>
+      Promise.resolve({ data: action === 'join' ? buildState() : buildState() })
+    );
+
+    render(<MusicRoomPanel />);
+
+    fireEvent.click(screen.getByText('加入音乐房'));
+    await waitFor(() =>
+      expect(
+        mockPost.mock.calls.filter(([action]) => action === 'join')
+      ).toHaveLength(1)
+    );
+
+    fireEvent.click(screen.getByText('退出音乐房'));
+
+    await waitFor(() => expect(screen.getByText('加入音乐房')).toBeTruthy());
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+
+    // 回到过渡段后不应再次加入
+    expect(
+      mockPost.mock.calls.filter(([action]) => action === 'join')
+    ).toHaveLength(1);
+  });
+
+  test('音量滑杆不向房间发送 volume 控制', async () => {
+    const { container } = await renderPanel(buildState());
+
+    const volumes = container.querySelectorAll(
+      '.multiplay-volume input[type="range"]'
+    );
+    expect(volumes).toHaveLength(1);
+
+    fireEvent.change(volumes[0], { target: { value: '35' } });
+
+    expect(mockPost.mock.calls.some(([action]) => action === 'volume')).toBe(
+      false
+    );
   });
 
   test('owner 可以看到删除与清空按钮', async () => {
@@ -255,9 +309,9 @@ describe('MusicRoomPanel', () => {
     });
 
     await waitFor(() =>
-      expect(
-        mockPost.mock.calls.some(([action]) => action === 'next')
-      ).toBe(true)
+      expect(mockPost.mock.calls.some(([action]) => action === 'next')).toBe(
+        true
+      )
     );
   });
 
@@ -280,12 +334,14 @@ describe('MusicRoomPanel', () => {
     );
 
     await waitFor(() =>
-      expect(
-        mockGet.mock.calls.some(([action]) => action === 'lyric')
-      ).toBe(true)
+      expect(mockGet.mock.calls.some(([action]) => action === 'lyric')).toBe(
+        true
+      )
     );
     await waitFor(() =>
-      expect(container.querySelectorAll('.multiplay-lyrics > div').length).toBeGreaterThan(1)
+      expect(
+        container.querySelectorAll('.multiplay-lyrics > div').length
+      ).toBeGreaterThan(1)
     );
   });
 });

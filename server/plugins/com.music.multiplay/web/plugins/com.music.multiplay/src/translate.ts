@@ -57,4 +57,12 @@ export const Translate = {
     'zh-CN': '返回音乐房',
     'en-US': 'Back to music room',
   }),
+  joinRoom: localTrans({
+    'zh-CN': '加入音乐房',
+    'en-US': 'Join music room',
+  }),
+  lobbyTip: localTrans({
+    'zh-CN': '加入后才会播放音乐，退出后音频停止',
+    'en-US': 'Music plays only while joined; leaving stops the audio',
+  }),
 };

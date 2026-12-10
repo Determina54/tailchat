@@ -8,10 +8,7 @@ import {
 } from '@capital/common';
 import { request } from '../request';
 import { MUSIC_SOCKET_EVENTS } from '../events';
-import type {
-  MusicOwnerChangedPayload,
-  MusicProgressPayload,
-} from '../events';
+import type { MusicOwnerChangedPayload, MusicProgressPayload } from '../events';
 import type { MusicRoomState } from '../types';
 import { createEmptyRoomState } from '../types';
 import { Translate } from '../translate';
@@ -108,8 +105,14 @@ export interface MusicRoomController {
 
 /**
  * 音乐房间状态与动作
+ *
+ * @param groupId 群组 id
+ * @param active 是否已加入房间。未加入时不会自动 join，用于大厅/过渡页与退出房间
  */
-export function useMusicRoom(groupId: string): MusicRoomController {
+export function useMusicRoom(
+  groupId: string,
+  active = true
+): MusicRoomController {
   const socket = useSocketContext();
   const [state, setState] = useState<MusicRoomState>(() =>
     createEmptyRoomState(groupId)
@@ -119,6 +122,8 @@ export function useMusicRoom(groupId: string): MusicRoomController {
 
   const groupIdRef = useRef(groupId);
   groupIdRef.current = groupId;
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const revisionRef = useRef(0);
   const sequenceRef = useRef(0);
 
@@ -126,6 +131,10 @@ export function useMusicRoom(groupId: string): MusicRoomController {
    * revision 守卫：丢弃乱序或过期的完整状态
    */
   const applyState = useCallback((input: unknown) => {
+    if (!activeRef.current) {
+      return;
+    }
+
     if (!input || typeof input !== 'object') {
       return;
     }
@@ -157,7 +166,15 @@ export function useMusicRoom(groupId: string): MusicRoomController {
 
   // 加入 / 离开
   useEffect(() => {
-    let active = true;
+    if (!active) {
+      // 未加入房间: 清空本地状态，不占用房间会话
+      revisionRef.current = 0;
+      setState(createEmptyRoomState(groupId));
+      setLoading(false);
+      return;
+    }
+
+    let activeFlag = true;
 
     revisionRef.current = 0;
     setState(createEmptyRoomState(groupId));
@@ -166,7 +183,7 @@ export function useMusicRoom(groupId: string): MusicRoomController {
 
     getJWTUserInfo()
       .then((user) => {
-        if (!active) {
+        if (!activeFlag) {
           return undefined;
         }
 
@@ -179,28 +196,28 @@ export function useMusicRoom(groupId: string): MusicRoomController {
         });
       })
       .then((response) => {
-        if (!active || !response) {
+        if (!activeFlag || !response) {
           return;
         }
 
         applyState(response.data);
       })
       .catch((error) => {
-        if (active) {
+        if (activeFlag) {
           notifyError(error);
         }
       })
       .finally(() => {
-        if (active) {
+        if (activeFlag) {
           setLoading(false);
         }
       });
 
     return () => {
-      active = false;
+      activeFlag = false;
       releaseSession(groupId);
     };
-  }, [groupId, applyState]);
+  }, [groupId, active, applyState]);
 
   // 重连后重新同步权威状态
   useEffect(
